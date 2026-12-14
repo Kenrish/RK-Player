@@ -1,0 +1,33 @@
+body{
+    font-family: system-ui, sans-serif;
+    background-color: #121212;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 2px;
+    padding: 20px;
+}
+
+.controls {
+    margin-bottom: 20px;
+}
+
+input[type="file"] {
+    background-color: #282828;
+    padding: 10px;
+    border-radius: 10px;
+    color: #ffff;
+    cursor: pointer;
+}
+
+video {
+    width: 100%;
+    max-width: 900px;
+    border-radius: 10px;
+    background: #000000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+

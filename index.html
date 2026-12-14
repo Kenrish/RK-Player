@@ -7,17 +7,18 @@
     <title>
         RK-Player
     </title>
-    <link rel="stylesheet" href="css/style.css">
-    <style>
-        body { background: #111; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        video { width: 80%; max-width: 960px; border-radius: 8px; }
-    </style>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
 <body>
     
-    <video controls autoplay muted>
-        <source src="media/sample-5s.mp4" type="video/mp4">
-        Your browser does not support HTML5
+    <div class="controls">
+        <!-- inputs standard web compatible video format -->
+        <input type="file" id="picker" accept="video/mp4, video/webm, video/ogg, video/*">
+    </div>
+
+    <video id="player" controls>
+        Your browser does not support video streaming
     </video>
 
 </body>
