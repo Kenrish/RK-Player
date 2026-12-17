@@ -12,15 +12,47 @@ body{
 }
 
 .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 900px;
     margin-bottom: 20px;
 }
 
-input[type="file"] {
+.controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+input[type="file"],
+input[type="url"],
+select,
+button {
     background-color: #282828;
     padding: 10px;
     border-radius: 10px;
     color: #ffff;
+}
+
+input[type="url"] {
+    flex: 1;
+    min-width: 220px;
+}
+
+button {
     cursor: pointer;
+}
+
+button:hover {
+    background-color: #484848; 
+}
+
+#qualityStatus {
+    color: #b3b3b3;
+    font-size: 0.9rem;
 }
 
 video {
@@ -31,3 +63,42 @@ video {
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
 }
 
+.player-wrap {
+    position: relative;
+    max-width: 960px;
+    background: #000000;
+}
+
+.player-video-wrap {
+    width: 100%;
+    display: block;
+}
+
+.player-bar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    color: #fff;
+    background: linier-gradient(transparent, rgba(0, 0, 0, 0.8))
+}
+
+.player-bar button,
+.player-bar select {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 4px, 8px;
+    cursor: pointer;
+}
+
+.player-button option {color: #000;}
+
+#seek {flex: 1;}
+#qualityStatus {
+    font-size: 12;
+    opacity: 0.7;
+}
