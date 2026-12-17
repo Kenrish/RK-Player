@@ -5,6 +5,13 @@ const qualitySelect = document.getElementById('qualitySelect');
 const qualityStatus = document.getElementById('qualityStatus');
 const player = document.getElementById('player');
 
+// custom controls
+const wrap = document.getElementById('playerWrap');
+const playBtn = document.getElementById('playBtn');
+const seek = document.getElementById('seek');
+const timeLabel = document.getElementById('timeLabel');
+const fsBtn = document.getElementById('fsBtn');
+
 let currentVideoUrl = null;
 let hls = null;
 
@@ -22,10 +29,11 @@ function cleanupPlayback() {
     qualitySelect.innerHTML = '<option value="-1">Auto</option>';
     qualitySelect.disabled = true;
     qualityStatus.textContent = 'No stream loaded';
+    seek.value = 0;
+    timeLabel.textContent = '0:00 / 0:00';
 }
 
-function populateQualityOptions(levels) 
-{
+function populateQualityOptions(levels) {
     qualitySelect.innerHTML = '<option value="-1">Auto</option>';
 
     const indexedLevels = levels
@@ -85,12 +93,12 @@ function loadHlsStream(url) {
     } else {
         qualityStatus.textContent = 'HLS is not supported in this browser';
     }
-
+}   // <-- this was missing
 
 picker.addEventListener('change', (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    
+
     cleanupPlayback();
     currentVideoUrl = URL.createObjectURL(file);
     player.src = currentVideoUrl;
@@ -118,4 +126,31 @@ qualitySelect.addEventListener('change', () => {
     if (selectedLevel === -1) {
         qualityStatus.textContent = 'Auto ABR active';
     }
+});
+
+/* ---------- custom player controls ---------- */
+
+const fmt = (s) => {
+    if (!isFinite(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+};
+
+playBtn.addEventListener('click', () => (player.paused ? player.play() : player.pause()));
+player.addEventListener('click', () => playBtn.click());
+player.addEventListener('play', () => (playBtn.textContent = '⏸'));
+player.addEventListener('pause', () => (playBtn.textContent = '▶'));
+
+player.addEventListener('timeupdate', () => {
+    if (player.duration) seek.value = (player.currentTime / player.duration) * 100;
+    timeLabel.textContent = `${fmt(player.currentTime)} / ${fmt(player.duration)}`;
+});
+
+seek.addEventListener('input', () => {
+    if (player.duration) player.currentTime = (seek.value / 100) * player.duration;
+});
+
+// fullscreen the wrapper so the custom bar and quality picker stay visible
+fsBtn.addEventListener('click', () => {
+    document.fullscreenElement ? document.exitFullscreen() : wrap.requestFullscreen();
 });
