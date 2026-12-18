@@ -95,15 +95,40 @@ function loadHlsStream(url) {
     }
 }   // <-- this was missing
 
-picker.addEventListener('change', (event) => {
+let encodeTimer = null;
+
+picker.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    clearInterval(encodeTimer);
     cleanupPlayback();
-    currentVideoUrl = URL.createObjectURL(file);
-    player.src = currentVideoUrl;
-    qualityStatus.textContent = `Local file: ${file.name}`;
-    player.play().catch(() => {});
+    qualityStatus.textContent = `Uploading ${file.name}...`;
+
+    try {
+        const fd = new FormData();
+        fd.append('video', file);
+        const res = await fetch('/upload', { method: 'POST', body: fd });
+        const { id, url } = await res.json();
+
+        qualityStatus.textContent = 'Encoding qualities...';
+
+        encodeTimer = setInterval(async () => {
+            try {
+                const r = await fetch(`/status/${id}`);
+                const { done } = await r.json();
+                if (done) {
+                    clearInterval(encodeTimer);
+                    loadHlsStream(url);
+                }
+            } catch {
+                clearInterval(encodeTimer);
+                qualityStatus.textContent = 'Lost connection to server';
+            }
+        }, 2000);
+    } catch {
+        qualityStatus.textContent = 'Upload failed. Is server.py running?';
+    }
 });
 
 loadStreamBtn.addEventListener('click', () => {
