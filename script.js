@@ -1,3 +1,7 @@
+const API = ['localhost', '127.0.0.1'].includes(location.hostname)
+    ? 'http://localhost:8000'
+    : 'https://your-backend.example.com';
+
 const picker = document.getElementById('picker');
 const streamUrlInput = document.getElementById('streamURL');
 const loadStreamBtn = document.getElementById('loadStreamBtn');
@@ -12,18 +16,15 @@ const seek = document.getElementById('seek');
 const timeLabel = document.getElementById('timeLabel');
 const fsBtn = document.getElementById('fsBtn');
 
-let currentVideoUrl = null;
 let hls = null;
+let currentJob = 0;     //Cancels previous uploads polling
 
 function cleanupPlayback() {
     if (hls) {
         hls.destroy();
         hls = null;
     }
-    if (currentVideoUrl) {
-        URL.revokeObjectURL(currentVideoUrl);
-        currentVideoUrl = null;
-    }
+    
     player.removeAttribute('src');
     player.load();
     qualitySelect.innerHTML = '<option value="-1">Auto</option>';
@@ -93,47 +94,86 @@ function loadHlsStream(url) {
     } else {
         qualityStatus.textContent = 'HLS is not supported in this browser';
     }
-}   // <-- this was missing
+}  
 
-let encodeTimer = null;
+/* ---------- upload and encode ---------- */
 
-picker.addEventListener('change', async (event) => {
-    const file = event.target.files?.[0];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function uploadVideo(file) {
+    const key = sessionStorage.getItem('uploadKey');
+    const body = new FormData();
+    body.append('video', file);
+
+    const res = await fetch(`${API}/upload`, {
+        method: 'POST',
+        headers: key ? { 'X-Upload-Key': key } : {},
+        body,
+    });
+
+    if (res.status === 401) {
+        sessionStorage.removeItem('uploadKey');
+        const entered = prompt('Upload key:');
+        if (!entered) throw new Error('Upload key required');
+        sessionStorage.setItem('uploadKey', entered);
+        return uploadVideo(file);
+    }
+    if (res.status === 413) throw new Error('File is too large');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+    return data;
+}
+
+async function waitForEncoding(id, job) {
+    let failures = 0;
+    while (job === currentJob) {
+        try {
+            const res = await fetch(`${API}/status/${id}`);
+            if (res.status === 404) throw new Error('Video lost, upload again');
+            if (res.ok) {
+                const { state, error } = await res.json();
+                if (state === 'done') return true;
+                if (state === 'error') throw new Error(error);
+                if (job === currentJob) {
+                    qualityStatus.textContent = state === 'queued' ? 'Waiting in queue...' : 'Encoding qualities...';
+                }
+                failures = 0;
+            } else if (++failures >= 10) {
+                throw new Error('Server is not responding');
+            }
+        } catch (err) {
+            // TypeError means a network blip, so retry a few times
+            if (!(err instanceof TypeError) || ++failures >= 10) throw err;
+        }
+        await sleep(3000);
+    }
+    return false;
+}
+
+picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
     if (!file) return;
+    picker.value = ''; // lets the same file be picked again
 
-    clearInterval(encodeTimer);
+    const job = ++currentJob;
     cleanupPlayback();
     qualityStatus.textContent = `Uploading ${file.name}...`;
 
     try {
-        const fd = new FormData();
-        fd.append('video', file);
-        const res = await fetch('/upload', { method: 'POST', body: fd });
-        const { id, url } = await res.json();
-
-        qualityStatus.textContent = 'Encoding qualities...';
-
-        encodeTimer = setInterval(async () => {
-            try {
-                const r = await fetch(`/status/${id}`);
-                const { done } = await r.json();
-                if (done) {
-                    clearInterval(encodeTimer);
-                    loadHlsStream(url);
-                }
-            } catch {
-                clearInterval(encodeTimer);
-                qualityStatus.textContent = 'Lost connection to server';
-            }
-        }, 2000);
-    } catch {
-        qualityStatus.textContent = 'Upload failed. Is server.py running?';
+        const { id, url } = await uploadVideo(file);
+        if (await waitForEncoding(id, job)) loadHlsStream(API + url);
+    } catch (err) {
+        if (job !== currentJob) return;
+        qualityStatus.textContent = err instanceof TypeError ? 'Cannot reach the server' : err.message;
     }
 });
+
 
 loadStreamBtn.addEventListener('click', () => {
     const url = streamUrlInput.value.trim();
     if (!url) return;
+    currentJob++;
     loadHlsStream(url);
 });
 
