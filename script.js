@@ -1,6 +1,6 @@
 const API = ['localhost', '127.0.0.1'].includes(location.hostname)
     ? 'http://localhost:8000'
-    : 'https://your-backend.example.com';
+    : 'https://tubes-publicity-racks-creation.trycloudflare.com';
 
 const picker = document.getElementById('picker');
 const streamUrlInput = document.getElementById('streamURL');
